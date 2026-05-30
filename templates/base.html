@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>LMS</h1>
+        <span>Logistics Management</span>
+      </div>
+      <nav>
+        <a href="/" class="nav-link {% if request.url.path == '/' %}active{% endif %}">Dashboard</a>
+        <a href="/shipments" class="nav-link {% if '/shipments' in request.url.path %}active{% endif %}">Shipments</a>
+        <a href="/customers" class="nav-link {% if request.url.path == '/customers' %}active{% endif %}">Customers</a>
+        <a href="/drivers" class="nav-link {% if request.url.path == '/drivers' %}active{% endif %}">Drivers</a>
+        <a href="/track" class="nav-link {% if request.url.path == '/track' %}active{% endif %}">Track Package</a>
+        <a href="/sms-logs" class="nav-link {% if request.url.path == '/sms-logs' %}active{% endif %}">SMS Logs</a>
+      </nav>
+    </aside>
+    <main class="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

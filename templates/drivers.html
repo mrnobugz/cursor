@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Drivers — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Drivers</h2>
+  <p>Fleet and driver management</p>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="card-header"><h3>Add Driver</h3></div>
+  <div class="card-body">
+    <form method="post" action="/drivers/new" class="form-grid">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Name</label>
+          <input type="text" name="name" required>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" name="phone" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>License Number</label>
+          <input type="text" name="license_number" required>
+        </div>
+        <div class="form-group">
+          <label>Vehicle Plate</label>
+          <input type="text" name="vehicle_plate" required>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Add Driver</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding: 0;">
+    {% if drivers %}
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Phone</th><th>License</th><th>Vehicle</th><th>Available</th></tr>
+      </thead>
+      <tbody>
+        {% for d in drivers %}
+        <tr>
+          <td>{{ d.name }}</td>
+          <td>{{ d.phone }}</td>
+          <td>{{ d.license_number }}</td>
+          <td>{{ d.vehicle_plate }}</td>
+          <td>{{ 'Yes' if d.is_available else 'No' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state">No drivers yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

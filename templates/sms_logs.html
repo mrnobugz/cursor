@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}SMS Logs — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>SMS Logs</h2>
+  <p>Messages sent via Africastalking — configured sender: <strong>{{ sms_sender }}</strong></p>
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding: 0;">
+    {% if logs %}
+    <table>
+      <thead>
+        <tr><th>Sender</th><th>Receiver</th><th>Message</th><th>Status</th><th>Time</th></tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td>{{ log.sender or sms_sender }}</td>
+          <td>{{ log.recipient }}</td>
+          <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ log.message }}">{{ log.message[:80] }}{% if log.message|length > 80 %}…{% endif %}</td>
+          <td><span class="badge {{ log.status }}">{{ log.status }}</span></td>
+          <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state">No SMS sent yet. Update a shipment status with "SMS receiver" enabled.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

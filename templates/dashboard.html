@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Dashboard</h2>
+  <p>Overview of your logistics operations</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card primary">
+    <div class="label">Total Shipments</div>
+    <div class="value">{{ stats.total_shipments }}</div>
+  </div>
+  <div class="stat-card warning">
+    <div class="label">In Transit</div>
+    <div class="value">{{ stats.in_transit }}</div>
+  </div>
+  <div class="stat-card success">
+    <div class="label">Delivered</div>
+    <div class="value">{{ stats.delivered }}</div>
+  </div>
+  <div class="stat-card accent">
+    <div class="label">Customers</div>
+    <div class="value">{{ stats.customers }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Drivers</div>
+    <div class="value">{{ stats.drivers }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Recent Shipments</h3>
+    <a href="/shipments/new" class="btn btn-primary btn-sm">+ New Shipment</a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if recent_shipments %}
+    <table>
+      <thead>
+        <tr>
+          <th>Tracking #</th>
+          <th>Customer</th>
+          <th>Route</th>
+          <th>Status</th>
+          <th>Driver</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent_shipments %}
+        <tr>
+          <td><strong>{{ s.tracking_number }}</strong></td>
+          <td>{{ s.customer.name if s.customer else '—' }}</td>
+          <td>{{ s.origin }} → {{ s.destination }}</td>
+          <td><span class="badge {{ s.status.value }}">{{ s.status.value.replace('_', ' ') }}</span></td>
+          <td>{{ s.driver.name if s.driver else 'Unassigned' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state">No shipments yet. <a href="/shipments/new">Create your first shipment</a>.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
