@@ -114,11 +114,21 @@ This project includes a [Render Blueprint](https://render.com/docs/infrastructur
 
 ### Option B — Manual web service
 
+### If build fails on pydantic / Python 3.14
+
+Render must use **Python 3.12**, not 3.14. Commit these files at the **repo root**:
+
+- `runtime.txt` → `python-3.12.7`
+- `.python-version` → `3.12.7`
+
+In Render **Settings → Environment**, set `PYTHON_VERSION` = `3.12.7`. Clear any custom **Build Command** (leave blank so Render auto-runs `pip install -r requirements.txt`).
+
 | Setting | Value |
 |---------|--------|
 | **Runtime** | Python 3 |
-| **Build Command** | `./build.sh` |
+| **Build Command** | *(leave empty — auto)* |
 | **Start Command** | `gunicorn main:app -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT --workers 2 --timeout 120` |
+| **Root Directory** | *(leave empty unless app is in a subfolder)* |
 | **Health Check Path** | `/health` |
 
 Create a PostgreSQL instance on Render and link `DATABASE_URL` to the web service.

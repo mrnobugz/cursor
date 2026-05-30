@@ -4,12 +4,13 @@ services:
     name: logistics-management
     runtime: python
     plan: free
-    buildCommand: ./build.sh
+    # Do NOT set buildCommand — Render auto-installs requirements.txt
+    # and reads runtime.txt / PYTHON_VERSION for Python 3.12.
     startCommand: gunicorn main:app -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT --workers 2 --timeout 120
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: 3.12.7
+        value: "3.12.7"
       - key: DEBUG
         value: false
       - key: SEED_DATA
