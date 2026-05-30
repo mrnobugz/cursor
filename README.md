@@ -127,7 +127,7 @@ In Render **Settings → Environment**, set `PYTHON_VERSION` = `3.12.7`. Clear a
 |---------|--------|
 | **Runtime** | Python 3 |
 | **Build Command** | *(leave empty — auto)* |
-| **Start Command** | `gunicorn main:app -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT --workers 2 --timeout 120` |
+| **Start Command** | `gunicorn app:app -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT --timeout 120` |
 | **Root Directory** | *(leave empty unless app is in a subfolder)* |
 | **Health Check Path** | `/health` |
 
