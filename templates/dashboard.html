@@ -2,65 +2,111 @@
 {% block title %}Dashboard — {{ app_name }}{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h2>Dashboard</h2>
-  <p>Overview of your logistics operations</p>
+  <div>
+    <h2>Operations Dashboard</h2>
+    <p>Real-time overview of your logistics network</p>
+  </div>
+  <div class="page-actions">
+    <a href="/analytics" class="btn btn-secondary">View Analytics</a>
+    <a href="/shipments/new" class="btn btn-primary">+ New Shipment</a>
+  </div>
 </div>
 
 <div class="stats-grid">
   <div class="stat-card primary">
-    <div class="label">Total Shipments</div>
+    <div class="stat-top"><span class="label">Total Shipments</span><div class="stat-icon primary">📦</div></div>
     <div class="value">{{ stats.total_shipments }}</div>
+    <div class="sub">{{ stats.total_weight }} kg total cargo</div>
   </div>
   <div class="stat-card warning">
-    <div class="label">In Transit</div>
-    <div class="value">{{ stats.in_transit }}</div>
+    <div class="stat-top"><span class="label">In Transit</span><div class="stat-icon warning">🚚</div></div>
+    <div class="value">{{ stats.in_transit + stats.out_for_delivery }}</div>
+    <div class="sub">{{ stats.out_for_delivery }} out for delivery</div>
   </div>
   <div class="stat-card success">
-    <div class="label">Delivered</div>
+    <div class="stat-top"><span class="label">Delivered</span><div class="stat-icon success">✓</div></div>
     <div class="value">{{ stats.delivered }}</div>
+    <div class="sub">{{ stats.delivery_rate }}% delivery rate</div>
   </div>
   <div class="stat-card accent">
-    <div class="label">Customers</div>
-    <div class="value">{{ stats.customers }}</div>
-  </div>
-  <div class="stat-card">
-    <div class="label">Drivers</div>
-    <div class="value">{{ stats.drivers }}</div>
+    <div class="stat-top"><span class="label">Revenue</span><div class="stat-icon accent">💰</div></div>
+    <div class="value">{{ stats.total_revenue }}</div>
+    <div class="sub">Shipping fees collected</div>
   </div>
 </div>
 
-<div class="card">
-  <div class="card-header">
-    <h3>Recent Shipments</h3>
-    <a href="/shipments/new" class="btn btn-primary btn-sm">+ New Shipment</a>
+<div class="status-pipeline">
+  <div class="pipeline-step {% if stats.pending %}active{% endif %}">
+    <div class="count">{{ stats.pending }}</div>
+    <div class="name">Pending</div>
   </div>
-  <div class="card-body" style="padding: 0;">
-    {% if recent_shipments %}
-    <table>
-      <thead>
-        <tr>
-          <th>Tracking #</th>
-          <th>Customer</th>
-          <th>Route</th>
-          <th>Status</th>
-          <th>Driver</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for s in recent_shipments %}
-        <tr>
-          <td><strong>{{ s.tracking_number }}</strong></td>
-          <td>{{ s.customer.name if s.customer else '—' }}</td>
-          <td>{{ s.origin }} → {{ s.destination }}</td>
-          <td><span class="badge {{ s.status.value }}">{{ s.status.value.replace('_', ' ') }}</span></td>
-          <td>{{ s.driver.name if s.driver else 'Unassigned' }}</td>
-        </tr>
+  <div class="pipeline-step {% if stats.in_transit %}active{% endif %}">
+    <div class="count">{{ stats.in_transit }}</div>
+    <div class="name">In Transit</div>
+  </div>
+  <div class="pipeline-step {% if stats.out_for_delivery %}active{% endif %}">
+    <div class="count">{{ stats.out_for_delivery }}</div>
+    <div class="name">Out for Delivery</div>
+  </div>
+  <div class="pipeline-step {% if stats.delivered %}active{% endif %}">
+    <div class="count">{{ stats.delivered }}</div>
+    <div class="name">Delivered</div>
+  </div>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <div class="card-header">
+      <h3>Recent Shipments</h3>
+      <a href="/shipments" class="btn btn-ghost btn-sm">View all</a>
+    </div>
+    <div class="card-body table-wrap" style="padding:0">
+      {% if recent_shipments %}
+      <table>
+        <thead><tr><th>Tracking</th><th>Route</th><th>Status</th><th>Priority</th></tr></thead>
+        <tbody>
+          {% for s in recent_shipments %}
+          <tr onclick="window.location='/shipments/{{ s.id }}'" style="cursor:pointer">
+            <td><strong>{{ s.tracking_number }}</strong></td>
+            <td>{{ s.origin }} → {{ s.destination }}</td>
+            <td><span class="badge {{ s.status.value }}">{{ s.status.value.replace('_', ' ') }}</span></td>
+            <td><span class="badge {{ s.priority.value }}">{{ s.priority.value }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state"><div class="icon">📭</div><p>No shipments yet.</p><a href="/shipments/new" class="btn btn-primary btn-sm" style="margin-top:1rem">Create first shipment</a></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="card-header"><h3>Fleet Status</h3></div>
+      <div class="card-body">
+        <div class="info-list">
+          <div class="info-item"><span class="key">Total Drivers</span><span class="val">{{ stats.drivers }}</span></div>
+          <div class="info-item"><span class="key">Available</span><span class="val" style="color:var(--success)">{{ stats.available_drivers }}</span></div>
+          <div class="info-item"><span class="key">Customers</span><span class="val">{{ stats.customers }}</span></div>
+          <div class="info-item"><span class="key">SMS Success</span><span class="val">{{ stats.sms_success_rate }}%</span></div>
+        </div>
+        <a href="/drivers" class="btn btn-secondary btn-sm" style="margin-top:1rem;width:100%">Manage Fleet</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Status Breakdown</h3></div>
+      <div class="card-body chart-bars">
+        {% set max_count = stats.status_breakdown|map(attribute='count')|max if stats.total_shipments else 1 %}
+        {% for item in stats.status_breakdown if item.count > 0 %}
+        <div class="chart-row">
+          <span class="chart-label">{{ item.label }}</span>
+          <div class="chart-bar-wrap"><div class="chart-bar" data-width="{{ (item.count / max_count * 100)|int }}"></div></div>
+          <span class="chart-value">{{ item.count }}</span>
+        </div>
         {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="empty-state">No shipments yet. <a href="/shipments/new">Create your first shipment</a>.</p>
-    {% endif %}
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

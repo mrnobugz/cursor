@@ -1,62 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Drivers — {{ app_name }}{% endblock %}
+{% block title %}Fleet & Drivers — {{ app_name }}{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h2>Drivers</h2>
-  <p>Fleet and driver management</p>
+  <div>
+    <h2>Fleet & Drivers</h2>
+    <p>Manage drivers, availability, and active load</p>
+  </div>
 </div>
 
-<div class="card" style="margin-bottom: 1.5rem;">
-  <div class="card-header"><h3>Add Driver</h3></div>
-  <div class="card-body">
-    <form method="post" action="/drivers/new" class="form-grid">
-      <div class="form-row">
-        <div class="form-group">
-          <label>Name</label>
-          <input type="text" name="name" required>
+<div class="grid-2" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="card-header"><h3>Add Driver</h3></div>
+    <div class="card-body">
+      <form method="post" action="/drivers/new" class="form-grid">
+        <div class="form-row">
+          <div class="form-group"><label>Name</label><input type="text" name="name" required></div>
+          <div class="form-group"><label>Phone</label><input type="tel" name="phone" required></div>
         </div>
-        <div class="form-group">
-          <label>Phone</label>
-          <input type="text" name="phone" required>
+        <div class="form-row">
+          <div class="form-group"><label>License Number</label><input type="text" name="license_number" required></div>
+          <div class="form-group"><label>Vehicle Plate</label><input type="text" name="vehicle_plate" required></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Add to Fleet</button>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>Fleet Summary</h3></div>
+    <div class="card-body">
+      <div class="info-list">
+        <div class="info-item"><span class="key">Total Drivers</span><span class="val">{{ drivers|length }}</span></div>
+        <div class="info-item"><span class="key">Available</span><span class="val" style="color:var(--success)">{{ drivers|selectattr('is_available')|list|length }}</span></div>
+        <div class="info-item"><span class="key">On Delivery</span><span class="val" style="color:var(--warning)">{{ drivers|rejectattr('is_available')|list|length }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="fleet-grid">
+  {% for d in drivers %}
+  <div class="fleet-card {% if not d.is_available %}unavailable{% endif %}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.75rem">
+      <div class="driver-card" style="padding:0;background:none;margin:0">
+        <div class="avatar">{{ d.name[0] }}</div>
+        <div>
+          <strong>{{ d.name }}</strong>
+          <br><small style="color:var(--text-dim)">{{ d.vehicle_plate }}</small>
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>License Number</label>
-          <input type="text" name="license_number" required>
-        </div>
-        <div class="form-group">
-          <label>Vehicle Plate</label>
-          <input type="text" name="vehicle_plate" required>
-        </div>
-      </div>
-      <button type="submit" class="btn btn-primary">Add Driver</button>
+      <span class="availability {% if not d.is_available %}off{% endif %}">{% if d.is_available %}Available{% else %}Busy{% endif %}</span>
+    </div>
+    <div class="info-list">
+      <div class="info-item"><span class="key">Phone</span><span class="val">{{ d.phone }}</span></div>
+      <div class="info-item"><span class="key">License</span><span class="val">{{ d.license_number }}</span></div>
+      <div class="info-item"><span class="key">Active Loads</span><span class="val">{{ driver_load.get(d.id, 0) }}</span></div>
+    </div>
+    {% set load = driver_load.get(d.id, 0) %}
+    <div class="load-bar"><div class="load-bar-fill" style="width:{{ [load * 25, 100]|min }}%"></div></div>
+    <form method="post" action="/drivers/{{ d.id }}/toggle" style="margin-top:1rem">
+      <button type="submit" class="btn btn-secondary btn-sm" style="width:100%">
+        Mark as {% if d.is_available %}Unavailable{% else %}Available{% endif %}
+      </button>
     </form>
   </div>
-</div>
-
-<div class="card">
-  <div class="card-body" style="padding: 0;">
-    {% if drivers %}
-    <table>
-      <thead>
-        <tr><th>Name</th><th>Phone</th><th>License</th><th>Vehicle</th><th>Available</th></tr>
-      </thead>
-      <tbody>
-        {% for d in drivers %}
-        <tr>
-          <td>{{ d.name }}</td>
-          <td>{{ d.phone }}</td>
-          <td>{{ d.license_number }}</td>
-          <td>{{ d.vehicle_plate }}</td>
-          <td>{{ 'Yes' if d.is_available else 'No' }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="empty-state">No drivers yet.</p>
-    {% endif %}
-  </div>
+  {% else %}
+  <div class="card"><div class="card-body empty-state"><div class="icon">🚛</div><p>No drivers in fleet.</p></div></div>
+  {% endfor %}
 </div>
 {% endblock %}

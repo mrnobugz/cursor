@@ -1,0 +1,173 @@
+/* Printable shipment receipt */
+.receipt-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.receipt-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.receipt {
+  background: #fff;
+  color: #111;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 2rem;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.receipt-header {
+  text-align: center;
+  border-bottom: 2px dashed #333;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.receipt-header h1 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.receipt-header .subtitle {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.receipt-tracking {
+  text-align: center;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  background: #f5f5f5;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.receipt-tracking .label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666;
+}
+
+.receipt-tracking .number {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-family: "Courier New", monospace;
+  letter-spacing: 0.08em;
+  margin-top: 0.35rem;
+}
+
+.receipt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.receipt-section h3 {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #666;
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+
+.receipt-section p {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0.2rem 0;
+}
+
+.receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.85rem;
+}
+
+.receipt-table th,
+.receipt-table td {
+  border: 1px solid #ccc;
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+}
+
+.receipt-table th {
+  background: #f0f0f0;
+  font-weight: 600;
+  width: 38%;
+}
+
+.receipt-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 2px dashed #333;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #666;
+}
+
+.receipt-barcode {
+  font-family: "Courier New", monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.15em;
+  margin-top: 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid #999;
+  display: inline-block;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  .app-shell,
+  .sidebar,
+  .topbar,
+  .receipt-actions,
+  .no-print {
+    display: none !important;
+  }
+
+  .main-wrap {
+    margin: 0 !important;
+  }
+
+  .main-content {
+    padding: 0 !important;
+  }
+
+  .receipt-page {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .receipt {
+    border: none;
+    border-radius: 0;
+    padding: 0.5rem;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .receipt-grid {
+    grid-template-columns: 1fr;
+  }
+}

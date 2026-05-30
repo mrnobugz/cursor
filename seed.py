@@ -1,7 +1,7 @@
 """Seed sample data for first run."""
 from config import settings
 from database import SessionLocal, init_db
-from models import Customer, Driver, Shipment, ShipmentStatus, StatusHistory
+from models import Customer, Driver, Shipment, ShipmentPriority, ShipmentStatus, StatusHistory
 from utils import generate_tracking_number
 
 
@@ -57,6 +57,8 @@ def seed():
         destination="Mombasa Port",
         description="Electronics — 2 pallets",
         weight_kg=450.5,
+        priority=ShipmentPriority.STANDARD,
+        shipping_cost=12500.0,
         status=ShipmentStatus.IN_TRANSIT,
     )
     db.add(shipment)

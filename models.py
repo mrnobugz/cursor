@@ -16,6 +16,16 @@ class ShipmentStatus(str, enum.Enum):
     CANCELLED = "cancelled"
 
 
+class ShipmentPriority(str, enum.Enum):
+    STANDARD = "standard"
+    EXPRESS = "express"
+    URGENT = "urgent"
+
+
+def _enum_values(enum_class):
+    return [member.value for member in enum_class]
+
+
 class Customer(Base):
     __tablename__ = "customers"
 
@@ -59,7 +69,15 @@ class Shipment(Base):
     destination = Column(String(200), nullable=False)
     description = Column(Text, nullable=False)
     weight_kg = Column(Float, nullable=False)
-    status = Column(Enum(ShipmentStatus), default=ShipmentStatus.PENDING)
+    priority = Column(
+        Enum(ShipmentPriority, values_callable=_enum_values),
+        default=ShipmentPriority.STANDARD,
+    )
+    shipping_cost = Column(Float, nullable=True)
+    status = Column(
+        Enum(ShipmentStatus, values_callable=_enum_values),
+        default=ShipmentStatus.PENDING,
+    )
     estimated_delivery = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -76,7 +94,7 @@ class StatusHistory(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     shipment_id = Column(Integer, ForeignKey("shipments.id"), nullable=False)
-    status = Column(Enum(ShipmentStatus), nullable=False)
+    status = Column(Enum(ShipmentStatus, values_callable=_enum_values), nullable=False)
     notes = Column(Text, default="")
     sms_sent = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)

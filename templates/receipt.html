@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Receipt — {{ shipment.tracking_number }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/receipt.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="main-wrap" style="margin-left:0">
+      <main class="main-content">
+        <div class="receipt-page">
+          <div class="receipt-actions no-print">
+            <button type="button" class="btn btn-primary" onclick="window.print()">🖨 Print Receipt</button>
+            <a href="/shipments/{{ shipment.id }}" class="btn btn-secondary">View Shipment</a>
+            <a href="/shipments" class="btn btn-ghost">All Shipments</a>
+          </div>
+
+          <article class="receipt" id="receipt">
+            <header class="receipt-header">
+              <h1>{{ app_name }}</h1>
+              <p class="subtitle">Official Shipment Receipt</p>
+              <p class="subtitle">Receipt #{{ shipment.id }} · {{ shipment.created_at.strftime('%d %b %Y, %H:%M') }} UTC</p>
+            </header>
+
+            <div class="receipt-tracking">
+              <div class="label">Tracking Number</div>
+              <div class="number">{{ shipment.tracking_number }}</div>
+              <div class="receipt-barcode">{{ shipment.tracking_number.replace('-', ' ') }}</div>
+            </div>
+
+            <div class="receipt-grid">
+              <section class="receipt-section">
+                <h3>Sender</h3>
+                <p><strong>{{ shipment.sender_name }}</strong></p>
+                <p>{{ shipment.sender_phone }}</p>
+              </section>
+              <section class="receipt-section">
+                <h3>Receiver</h3>
+                <p><strong>{{ shipment.receiver_name }}</strong></p>
+                <p>{{ shipment.receiver_phone }}</p>
+              </section>
+            </div>
+
+            <table class="receipt-table">
+              <tr><th>Origin</th><td>{{ shipment.origin }}</td></tr>
+              <tr><th>Destination</th><td>{{ shipment.destination }}</td></tr>
+              <tr><th>Description</th><td>{{ shipment.description }}</td></tr>
+              <tr><th>Weight</th><td>{{ shipment.weight_kg }} kg</td></tr>
+              <tr><th>Priority</th><td>{{ shipment.priority.value|capitalize }}</td></tr>
+              <tr><th>Status</th><td>{{ shipment.status.value.replace('_', ' ')|title }}</td></tr>
+              <tr><th>Shipping Cost</th><td>{% if shipment.shipping_cost is not none %}KES {{ '%.2f'|format(shipment.shipping_cost) }}{% else %}—{% endif %}</td></tr>
+              <tr><th>Customer Account</th><td>{{ shipment.customer.name if shipment.customer else '—' }}</td></tr>
+              <tr><th>Driver</th><td>{% if shipment.driver %}{{ shipment.driver.name }} · {{ shipment.driver.vehicle_plate }}{% else %}Unassigned{% endif %}</td></tr>
+            </table>
+
+            <footer class="receipt-footer">
+              <p>SMS notifications sent to sender &amp; receiver upon creation.</p>
+              <p>Track online: /track — enter <strong>{{ shipment.tracking_number }}</strong></p>
+              <p style="margin-top:0.75rem">Thank you for using {{ app_name }}.</p>
+            </footer>
+          </article>
+        </div>
+      </main>
+    </div>
+  </div>
+  {% if auto_print %}
+  <script>window.addEventListener('load', function () { window.print(); });</script>
+  {% endif %}
+</body>
+</html>

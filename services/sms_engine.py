@@ -1,4 +1,4 @@
-"""SMS engine — sends notifications via Africastalking gateway."""
+"""SMS engine — notifies logistics sender & receiver via Africastalking bulk API."""
 
 import logging
 from typing import TypedDict
@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from config import settings
 from models import Shipment
-from services.sms import get_sms_sender, send_sms
+from services.sms import get_sms_sender, send_logistics_sms, validate_phone
 
 logger = logging.getLogger(__name__)
 
@@ -22,72 +22,95 @@ class SmsDeliveryResult(TypedDict):
 class ShipmentSmsResult(TypedDict):
     tracking_number: str
     gateway_sender: str
+    sender_phone: str
+    receiver_phone: str
     deliveries: list[SmsDeliveryResult]
+    all_success: bool
 
 
 def _sender_created_message(shipment: Shipment) -> str:
     return (
-        f"[{settings.app_name}] Shipment registered.\n"
-        f"Tracking: {shipment.tracking_number}\n"
-        f"Route: {shipment.origin} → {shipment.destination}\n"
-        f"Receiver: {shipment.receiver_name} ({shipment.receiver_phone})\n"
-        f"Weight: {shipment.weight_kg} kg\n"
-        f"Status: PENDING"
+        f"{settings.app_name}: Shipment registered. "
+        f"Tracking {shipment.tracking_number}. "
+        f"Route {shipment.origin} to {shipment.destination}. "
+        f"Receiver {shipment.receiver_name} ({shipment.receiver_phone}). "
+        f"Weight {shipment.weight_kg}kg. Status PENDING."
     )
 
 
 def _receiver_created_message(shipment: Shipment) -> str:
     return (
-        f"[{settings.app_name}] Incoming shipment.\n"
-        f"Tracking: {shipment.tracking_number}\n"
-        f"From: {shipment.sender_name} ({shipment.sender_phone})\n"
-        f"Route: {shipment.origin} → {shipment.destination}\n"
-        f"Weight: {shipment.weight_kg} kg\n"
-        f"You will receive SMS updates on delivery progress."
+        f"{settings.app_name}: Incoming shipment. "
+        f"Tracking {shipment.tracking_number}. "
+        f"From {shipment.sender_name} ({shipment.sender_phone}). "
+        f"Route {shipment.origin} to {shipment.destination}. "
+        f"Weight {shipment.weight_kg}kg. You will get delivery updates by SMS."
     )
 
 
-def notify_shipment_created(db: Session, shipment: Shipment) -> ShipmentSmsResult:
-    """
-    Send SMS to sender and receiver through Africastalking after shipment creation.
-    Skips duplicate numbers (same phone gets one combined-style send per role attempt).
-    """
-    gateway_sender = get_sms_sender()
-    deliveries: list[SmsDeliveryResult] = []
-    seen_phones: set[str] = set()
+def _sender_update_message(shipment: Shipment, status: str, notes: str) -> str:
+    status_label = status.replace("_", " ").upper()
+    msg = (
+        f"{settings.app_name}: Update for {shipment.tracking_number}. "
+        f"Status {status_label}. Route {shipment.origin} to {shipment.destination}."
+    )
+    if notes.strip():
+        msg += f" Note: {notes.strip()}."
+    return msg
 
-    targets = [
-        ("sender", shipment.sender_phone, _sender_created_message(shipment)),
-        ("receiver", shipment.receiver_phone, _receiver_created_message(shipment)),
-    ]
 
-    for role, phone, message in targets:
-        if phone in seen_phones:
-            logger.info("Skipping duplicate SMS to %s for role %s", phone, role)
-            continue
-        seen_phones.add(phone)
+def _receiver_update_message(shipment: Shipment, status: str, notes: str) -> str:
+    status_label = status.replace("_", " ").upper()
+    msg = (
+        f"{settings.app_name}: Shipment {shipment.tracking_number}. "
+        f"Status {status_label}. Destination {shipment.destination}."
+    )
+    if notes.strip():
+        msg += f" Note: {notes.strip()}."
+    return msg
 
-        try:
-            result = send_sms(db, phone, message)
-            deliveries.append(
-                {
-                    "role": role,
-                    "phone": phone,
-                    "success": bool(result.get("success")),
-                    "simulated": bool(result.get("simulated")),
-                }
-            )
-        except ValueError as exc:
-            logger.warning("Invalid phone for %s: %s", role, exc)
-            deliveries.append(
-                {"role": role, "phone": phone, "success": False, "simulated": False}
-            )
+
+def _dispatch(db: Session, shipment: Shipment, sender_msg: str, receiver_msg: str) -> ShipmentSmsResult:
+    try:
+        sender_phone = validate_phone(shipment.sender_phone)
+        receiver_phone = validate_phone(shipment.receiver_phone)
+    except ValueError as exc:
+        logger.error("Invalid logistics phone on shipment %s: %s", shipment.tracking_number, exc)
+        return {
+            "tracking_number": shipment.tracking_number,
+            "gateway_sender": get_sms_sender(),
+            "sender_phone": shipment.sender_phone,
+            "receiver_phone": shipment.receiver_phone,
+            "deliveries": [],
+            "all_success": False,
+        }
+
+    result = send_logistics_sms(
+        db,
+        sender_phone=sender_phone,
+        receiver_phone=receiver_phone,
+        sender_message=sender_msg,
+        receiver_message=receiver_msg,
+    )
 
     return {
         "tracking_number": shipment.tracking_number,
-        "gateway_sender": gateway_sender,
-        "deliveries": deliveries,
+        "gateway_sender": result["gateway_sender"],
+        "sender_phone": sender_phone,
+        "receiver_phone": receiver_phone,
+        "deliveries": result["deliveries"],
+        "all_success": result["all_success"],
     }
+
+
+def notify_shipment_created(db: Session, shipment: Shipment) -> ShipmentSmsResult:
+    """Send Africastalking SMS to logistics sender AND receiver after shipment creation."""
+    return _dispatch(
+        db,
+        shipment,
+        _sender_created_message(shipment),
+        _receiver_created_message(shipment),
+    )
 
 
 def notify_shipment_update(
@@ -96,53 +119,10 @@ def notify_shipment_update(
     status: str,
     notes: str = "",
 ) -> ShipmentSmsResult:
-    """Notify sender and receiver when shipment status changes."""
-    gateway_sender = get_sms_sender()
-    status_label = status.replace("_", " ").upper()
-    note_line = f"\nNote: {notes}" if notes.strip() else ""
-
-    deliveries: list[SmsDeliveryResult] = []
-    seen_phones: set[str] = set()
-
-    targets = [
-        (
-            "sender",
-            shipment.sender_phone,
-            (
-                f"[{settings.app_name}] Update for {shipment.tracking_number}\n"
-                f"Status: {status_label}\n"
-                f"Route: {shipment.origin} → {shipment.destination}"
-                f"{note_line}"
-            ),
-        ),
-        (
-            "receiver",
-            shipment.receiver_phone,
-            (
-                f"[{settings.app_name}] Shipment {shipment.tracking_number}\n"
-                f"Status: {status_label}\n"
-                f"Destination: {shipment.destination}"
-                f"{note_line}"
-            ),
-        ),
-    ]
-
-    for role, phone, message in targets:
-        if phone in seen_phones:
-            continue
-        seen_phones.add(phone)
-        result = send_sms(db, phone, message)
-        deliveries.append(
-            {
-                "role": role,
-                "phone": phone,
-                "success": bool(result.get("success")),
-                "simulated": bool(result.get("simulated")),
-            }
-        )
-
-    return {
-        "tracking_number": shipment.tracking_number,
-        "gateway_sender": gateway_sender,
-        "deliveries": deliveries,
-    }
+    """Send Africastalking SMS to logistics sender AND receiver on status change."""
+    return _dispatch(
+        db,
+        shipment,
+        _sender_update_message(shipment, status, notes),
+        _receiver_update_message(shipment, status, notes),
+    )

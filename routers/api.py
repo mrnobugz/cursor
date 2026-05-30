@@ -149,7 +149,7 @@ def create_shipment(data: ShipmentCreate, db: Session = Depends(get_db)):
     db.flush()
 
     sms_result = notify_shipment_created(db, shipment)
-    history.sms_sent = 1 if any(d["success"] for d in sms_result["deliveries"]) else 0
+    history.sms_sent = 1 if any(d["success"] for d in sms_result.get("deliveries", [])) else 0
     db.commit()
     db.refresh(shipment)
     return shipment

@@ -2,23 +2,51 @@
 {% block title %}SMS Logs — {{ app_name }}{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h2>SMS Logs</h2>
-  <p>Messages sent via Africastalking — configured sender: <strong>{{ sms_sender }}</strong></p>
+  <div>
+    <h2>SMS Notifications</h2>
+    <p>Africastalking bulk API · Gateway sender: <strong>{{ sms_sender }}</strong></p>
+  </div>
+  {% if stats %}
+  <div class="page-actions">
+    <span class="badge sent">{{ stats.sms_success_rate }}% success rate</span>
+  </div>
+  {% endif %}
 </div>
 
 <div class="card">
-  <div class="card-body" style="padding: 0;">
+  <div class="card-body table-wrap" style="padding:0">
     {% if logs %}
     <table>
       <thead>
-        <tr><th>Sender</th><th>Receiver</th><th>Message</th><th>Status</th><th>Time</th></tr>
+        <tr>
+          <th>Party</th>
+          <th>Gateway From</th>
+          <th>Sent To</th>
+          <th>Message</th>
+          <th>Status</th>
+          <th>Time</th>
+        </tr>
       </thead>
       <tbody>
         {% for log in logs %}
         <tr>
-          <td>{{ log.sender or sms_sender }}</td>
+          <td>
+            {% if log.message.startswith('[sender]') %}
+            <span class="badge in_transit">Sender</span>
+            {% elif log.message.startswith('[receiver]') %}
+            <span class="badge delivered">Receiver</span>
+            {% elif log.message.startswith('[sender+receiver]') %}
+            <span class="badge express">Both</span>
+            {% else %}
+            <span class="badge standard">—</span>
+            {% endif %}
+          </td>
+          <td><code style="font-size:0.78rem">{{ log.sender or sms_sender }}</code></td>
           <td>{{ log.recipient }}</td>
-          <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ log.message }}">{{ log.message[:80] }}{% if log.message|length > 80 %}…{% endif %}</td>
+          <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ log.message }}">
+            {% set msg = log.message.split('] ', 1)[1] if ']' in log.message else log.message %}
+            {{ msg[:65] }}{% if msg|length > 65 %}…{% endif %}
+          </td>
           <td><span class="badge {{ log.status }}">{{ log.status }}</span></td>
           <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
         </tr>
@@ -26,7 +54,7 @@
       </tbody>
     </table>
     {% else %}
-    <p class="empty-state">No SMS sent yet. Update a shipment status with "SMS receiver" enabled.</p>
+    <div class="empty-state"><div class="icon">📱</div><p>No SMS yet. Creating a shipment sends to logistics sender &amp; receiver.</p></div>
     {% endif %}
   </div>
 </div>

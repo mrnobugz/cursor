@@ -2,57 +2,98 @@
 {% block title %}Shipments — {{ app_name }}{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h2>Shipments</h2>
-  <p>Status updates send SMS from your Africastalking sender to the receiver phone</p>
+  <div>
+    <h2>Shipments</h2>
+    <p>Manage, filter, and update all active deliveries</p>
+  </div>
+  <div class="page-actions">
+    <a href="/shipments/new" class="btn btn-primary">+ New Shipment</a>
+  </div>
 </div>
 
-<div style="margin-bottom: 1rem;">
-  <a href="/shipments/new" class="btn btn-primary">+ New Shipment</a>
-</div>
+<form class="filter-bar" method="get" action="/shipments">
+  <div style="flex:1;min-width:180px">
+    <input type="search" name="q" value="{{ filters.q or '' }}" placeholder="Search tracking, names, routes…">
+  </div>
+  <div style="min-width:140px">
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for st in statuses %}
+      <option value="{{ st.value }}" {% if filters.status == st %}selected{% endif %}>{{ st.value.replace('_', ' ') }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width:130px">
+    <select name="priority">
+      <option value="">All priorities</option>
+      {% for p in priorities %}
+      <option value="{{ p.value }}" {% if filters.priority == p %}selected{% endif %}>{{ p.value }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+  {% if filters.q or filters.status or filters.priority %}
+  <a href="/shipments" class="btn btn-ghost">Clear</a>
+  {% endif %}
+</form>
 
-<div class="card">
-  <div class="card-body" style="padding: 0;">
-    {% if shipments %}
+{% if shipments %}
+<div class="card table-desktop">
+  <div class="card-body table-wrap" style="padding:0">
     <table>
       <thead>
         <tr>
-          <th>Tracking #</th>
-          <th>Sender</th>
-          <th>Receiver (SMS)</th>
+          <th>Tracking</th>
+          <th>Sender → Receiver</th>
           <th>Route</th>
+          <th>Priority</th>
           <th>Status</th>
-          <th>Update</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for s in shipments %}
         <tr>
-          <td><strong>{{ s.tracking_number }}</strong><br><small style="color:var(--text-muted)">{{ s.weight_kg }} kg</small></td>
-          <td>{{ s.sender_name }}<br><small style="color:var(--text-muted)">{{ s.sender_phone }}</small></td>
-          <td>{{ s.receiver_name }}<br><small style="color:var(--accent)">{{ s.receiver_phone }}</small></td>
+          <td>
+            <a href="/shipments/{{ s.id }}"><strong>{{ s.tracking_number }}</strong></a>
+            <br><small style="color:var(--text-dim)">{{ s.weight_kg }} kg</small>
+          </td>
+          <td>
+            {{ s.sender_name }} → {{ s.receiver_name }}
+            <br><small style="color:var(--text-dim)">{{ s.receiver_phone }}</small>
+          </td>
           <td>{{ s.origin }} → {{ s.destination }}</td>
+          <td><span class="badge {{ s.priority.value }}">{{ s.priority.value }}</span></td>
           <td><span class="badge {{ s.status.value }}">{{ s.status.value.replace('_', ' ') }}</span></td>
           <td>
-            <form class="inline-form" method="post" action="/shipments/{{ s.id }}/status">
-              <select name="status" required>
-                {% for st in statuses %}
-                <option value="{{ st.value }}" {% if s.status == st %}selected{% endif %}>{{ st.value.replace('_', ' ') }}</option>
-                {% endfor %}
-              </select>
-              <input type="text" name="notes" placeholder="Notes" style="min-width:100px">
-              <label class="checkbox-row" title="SMS to sender & receiver">
-                <input type="checkbox" name="notify_receiver" checked> SMS both
-              </label>
-              <button type="submit" class="btn btn-primary btn-sm">Update</button>
-            </form>
+            <a href="/shipments/{{ s.id }}" class="btn btn-ghost btn-sm">Details</a>
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
-    {% else %}
-    <p class="empty-state">No shipments. <a href="/shipments/new">Create one</a>.</p>
-    {% endif %}
   </div>
 </div>
+
+<div class="shipment-cards">
+  {% for s in shipments %}
+  <div class="shipment-card">
+    <div class="shipment-card-header">
+      <div>
+        <a href="/shipments/{{ s.id }}"><strong>{{ s.tracking_number }}</strong></a>
+        <br><small>{{ s.origin }} → {{ s.destination }}</small>
+      </div>
+      <span class="badge {{ s.status.value }}">{{ s.status.value.replace('_', ' ') }}</span>
+    </div>
+    <p style="font-size:0.85rem;color:var(--text-muted)">{{ s.sender_name }} → {{ s.receiver_name }}</p>
+    <div style="margin-top:0.75rem;display:flex;gap:0.5rem">
+      <span class="badge {{ s.priority.value }}">{{ s.priority.value }}</span>
+      <a href="/shipments/{{ s.id }}" class="btn btn-primary btn-sm">Manage</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="card-body empty-state"><div class="icon">📦</div><p>No shipments match your filters.</p></div></div>
+{% endif %}
 {% endblock %}

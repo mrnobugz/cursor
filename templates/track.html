@@ -1,62 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Track Package — {{ app_name }}{% endblock %}
 {% block content %}
-<div class="page-header" style="text-align:center">
-  <h2>Track Your Package</h2>
-  <p>Enter your tracking number to see live status</p>
-</div>
-
-<div class="track-box card">
-  <div class="card-body">
+<div class="track-hero">
+  <h2 style="font-size:2rem;font-weight:800;letter-spacing:-0.03em">Track Your Shipment</h2>
+  <p style="color:var(--text-muted);margin-top:0.5rem">Enter your tracking number for real-time delivery status</p>
+  <div class="track-input-wrap">
     <input type="text" id="trackingInput" placeholder="e.g. LMS-20260530-ABC123" value="{{ query }}">
-    <button type="button" class="btn btn-primary" onclick="trackPackage()">Track</button>
-    <div id="trackResult" class="track-result"></div>
+    <button type="button" class="btn btn-primary" onclick="trackPackage()">Track Now</button>
   </div>
 </div>
+<div id="trackResult"></div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-async function trackPackage() {
-  const num = document.getElementById('trackingInput').value.trim();
-  const el = document.getElementById('trackResult');
-  if (!num) {
-    el.innerHTML = '<p style="color:var(--danger)">Enter a tracking number.</p>';
-    return;
-  }
-  el.innerHTML = '<p style="color:var(--text-muted)">Loading...</p>';
-  try {
-    const res = await fetch('/api/track/' + encodeURIComponent(num));
-    const data = await res.json();
-    if (!res.ok) {
-      el.innerHTML = '<p style="color:var(--danger)">' + (data.detail || 'Not found') + '</p>';
-      return;
-    }
-    let html = '<div class="card"><div class="card-body">';
-    html += '<p><strong>' + data.tracking_number + '</strong> <span class="badge ' + data.status + '">' + data.status.replace(/_/g, ' ') + '</span></p>';
-    html += '<p>' + data.origin + ' → ' + data.destination + '</p>';
-    if (data.sender_name) html += '<p>Sender: ' + data.sender_name + ' (' + data.sender_phone + ')</p>';
-    if (data.receiver_name) html += '<p>Receiver: ' + data.receiver_name + ' (' + data.receiver_phone + ')</p>';
-    html += '<p>Customer: ' + data.customer_name + (data.driver_name ? ' · Driver: ' + data.driver_name : '') + '</p>';
-    if (data.history && data.history.length) {
-      html += '<div class="timeline">';
-      data.history.forEach(h => {
-        html += '<div class="timeline-item"><strong>' + h.status.replace(/_/g, ' ') + '</strong>';
-        if (h.notes) html += ' — ' + h.notes;
-        html += '<br><small style="color:var(--text-muted)">' + new Date(h.created_at).toLocaleString();
-        if (h.sms_sent) html += ' · SMS sent';
-        html += '</small></div>';
-      });
-      html += '</div>';
-    }
-    html += '</div></div>';
-    el.innerHTML = html;
-  } catch (e) {
-    el.innerHTML = '<p style="color:var(--danger)">Error loading tracking info.</p>';
-  }
-}
-{% if query %}
-trackPackage();
-{% endif %}
+{% if query %}document.addEventListener('DOMContentLoaded', trackPackage);{% endif %}
 </script>
 {% endblock %}

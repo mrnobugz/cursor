@@ -2,15 +2,17 @@
 {% block title %}New Shipment — {{ app_name }}{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h2>New Shipment</h2>
-  <p>Create a shipment — Africastalking SMS is sent to sender &amp; receiver on save</p>
+  <div>
+    <h2>Create Shipment</h2>
+    <p>SMS notifications sent to sender & receiver on save</p>
+  </div>
 </div>
 
-<div class="card">
+<div class="card" style="max-width:720px">
   <div class="card-body">
     <form method="post" action="/shipments/new" class="form-grid">
       <div class="form-group">
-        <label>Customer (account)</label>
+        <label>Customer Account</label>
         <select name="customer_id" id="customerSelect" required>
           <option value="">Select customer</option>
           {% for c in customers %}
@@ -18,40 +20,32 @@
           {% endfor %}
         </select>
       </div>
-      <div class="form-group">
-        <label>Driver (optional)</label>
-        <select name="driver_id">
-          <option value="">Unassigned</option>
-          {% for d in drivers %}
-          <option value="{{ d.id }}">{{ d.name }} — {{ d.vehicle_plate }}</option>
-          {% endfor %}
-        </select>
-      </div>
 
-      <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.5rem">Sender (who ships the package)</p>
+      <div class="form-section-title">Sender Information</div>
       <div class="form-row">
         <div class="form-group">
           <label>Sender Name</label>
-          <input type="text" name="sender_name" required placeholder="Warehouse / Business name">
+          <input type="text" name="sender_name" required placeholder="Warehouse / Business">
         </div>
         <div class="form-group">
-          <label>Sender Phone (+254...)</label>
-          <input type="text" name="sender_phone" required placeholder="+254700111222">
+          <label>Sender Phone</label>
+          <input type="tel" name="sender_phone" required placeholder="+254700111222">
         </div>
       </div>
 
-      <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.5rem">Receiver (gets SMS notifications)</p>
+      <div class="form-section-title">Receiver Information</div>
       <div class="form-row">
         <div class="form-group">
           <label>Receiver Name</label>
-          <input type="text" name="receiver_name" id="receiverName" required placeholder="Recipient name">
+          <input type="text" name="receiver_name" id="receiverName" required>
         </div>
         <div class="form-group">
-          <label>Receiver Phone (+254...)</label>
-          <input type="text" name="receiver_phone" id="receiverPhone" required placeholder="+254712345678">
+          <label>Receiver Phone</label>
+          <input type="tel" name="receiver_phone" id="receiverPhone" required placeholder="+254712345678">
         </div>
       </div>
 
+      <div class="form-section-title">Shipment Details</div>
       <div class="form-row">
         <div class="form-group">
           <label>Origin</label>
@@ -66,25 +60,47 @@
         <label>Description</label>
         <textarea name="description" rows="2" required placeholder="Package contents"></textarea>
       </div>
-      <div class="form-group">
-        <label>Weight (kg)</label>
-        <input type="number" name="weight_kg" step="0.1" min="0.1" required>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Weight (kg)</label>
+          <input type="number" name="weight_kg" step="0.1" min="0.1" required>
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select name="priority">
+            {% for p in priorities %}
+            <option value="{{ p.value }}">{{ p.value|capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
       </div>
-      <div>
-        <button type="submit" class="btn btn-primary">Create Shipment</button>
-        <a href="/shipments" class="btn btn-secondary" style="margin-left:0.5rem">Cancel</a>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Driver (optional)</label>
+          <select name="driver_id">
+            <option value="">Assign later</option>
+            {% for d in drivers %}
+            <option value="{{ d.id }}">{{ d.name }} — {{ d.vehicle_plate }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Shipping Cost (optional)</label>
+          <input type="number" name="shipping_cost" step="0.01" min="0" placeholder="0.00">
+        </div>
+      </div>
+      <div style="display:flex;gap:0.75rem;margin-top:0.5rem">
+        <button type="submit" class="btn btn-primary">Create & Notify</button>
+        <a href="/shipments" class="btn btn-secondary">Cancel</a>
       </div>
     </form>
-    {% if not customers %}
-    <p style="margin-top:1rem;color:var(--warning)">Add a <a href="/customers">customer</a> first.</p>
-    {% endif %}
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-document.getElementById('customerSelect').addEventListener('change', function () {
+document.getElementById('customerSelect')?.addEventListener('change', function () {
   const opt = this.options[this.selectedIndex];
   if (!opt.dataset.phone) return;
   document.getElementById('receiverName').value = opt.dataset.name || '';

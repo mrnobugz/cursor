@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Analytics — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Analytics & Reports</h2>
+    <p>Performance metrics and operational insights</p>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card success">
+    <div class="stat-top"><span class="label">Delivery Rate</span><div class="stat-icon success">📈</div></div>
+    <div class="value">{{ stats.delivery_rate }}%</div>
+    <div class="sub">{{ stats.delivered }} of {{ stats.total_shipments }} delivered</div>
+  </div>
+  <div class="stat-card primary">
+    <div class="stat-top"><span class="label">Total Cargo</span><div class="stat-icon primary">⚖️</div></div>
+    <div class="value">{{ stats.total_weight }}</div>
+    <div class="sub">kg shipped</div>
+  </div>
+  <div class="stat-card accent">
+    <div class="stat-top"><span class="label">Revenue</span><div class="stat-icon accent">💵</div></div>
+    <div class="value">{{ stats.total_revenue }}</div>
+    <div class="sub">Total shipping fees</div>
+  </div>
+  <div class="stat-card warning">
+    <div class="stat-top"><span class="label">SMS Success</span><div class="stat-icon warning">📱</div></div>
+    <div class="value">{{ stats.sms_success_rate }}%</div>
+    <div class="sub">Notification delivery rate</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h3>Shipments by Status</h3></div>
+    <div class="card-body chart-bars">
+      {% set max_count = stats.status_breakdown|map(attribute='count')|max if stats.total_shipments else 1 %}
+      {% for item in stats.status_breakdown %}
+      <div class="chart-row">
+        <span class="chart-label">{{ item.label }}</span>
+        <div class="chart-bar-wrap"><div class="chart-bar" data-width="{{ (item.count / max_count * 100)|int if max_count else 0 }}"></div></div>
+        <span class="chart-value">{{ item.count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Popular Routes</h3></div>
+    <div class="card-body">
+      {% if popular_routes %}
+      <div class="info-list">
+        {% for route, count in popular_routes %}
+        <div class="info-item">
+          <span class="key">{{ route }}</span>
+          <span class="val">{{ count }} shipments</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><p>No route data yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1.25rem">
+  <div class="card-header"><h3>Recent SMS Activity</h3><a href="/sms-logs" class="btn btn-ghost btn-sm">All logs</a></div>
+  <div class="card-body table-wrap" style="padding:0">
+    {% if recent_sms %}
+    <table>
+      <thead><tr><th>Receiver</th><th>Status</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for log in recent_sms %}
+        <tr>
+          <td>{{ log.recipient }}</td>
+          <td><span class="badge {{ log.status }}">{{ log.status }}</span></td>
+          <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>No SMS activity yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
